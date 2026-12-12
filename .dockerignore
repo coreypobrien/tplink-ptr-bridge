@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!LICENSE
+!requirements.txt
+!tplink_ptr_bridge.py
+!tests/**/*.py

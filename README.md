@@ -60,6 +60,34 @@ If your workstation cannot reach the router management page directly, open a loc
 ssh -N -L 127.0.0.1:18080:192.0.2.1:80 lan-host.example
 ```
 
+## Run with Docker on Pi-hole
+
+GitHub Actions publishes `latest` and `sha-<full-commit-sha>` tags to `ghcr.io/coreypobrien/tplink-ptr-bridge` after tests pass on `main`. The image supports `linux/arm/v7` (32-bit Raspberry Pi OS on ARMv7), `linux/arm64`, and `linux/amd64`. Docker selects the matching variant automatically. For a private package, sign in to `ghcr.io` with an account that has package read access. [GitHub Container registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+
+On a Linux host running Pi-hole, use host networking so Pi-hole can reach the bridge at `127.0.0.1:5055`. The same setup works when the Pi-hole container also uses host networking. If Pi-hole runs in its own container network namespace, use `--network container:pihole` in place of `--network host`, replacing `pihole` with its container name. [Docker networking documentation](https://docs.docker.com/engine/network/drivers/host/)
+
+Save the router password in `secrets/router-password` and restrict the file to your account. The example runs as your UID and GID so it can read that file and write the persistent name database. Replace `192.0.2.1` and `192.0.2.0/24` with your router address and LAN subnet.
+
+```bash
+mkdir -p state
+chmod 600 secrets/router-password
+docker run -d --name tplink-ptr-bridge --restart unless-stopped \
+  --network host --user "$(id -u):$(id -g)" \
+  --mount "type=bind,source=$PWD/state,target=/data" \
+  --mount "type=bind,source=$PWD/secrets/router-password,target=/run/secrets/router-password,readonly" \
+  ghcr.io/coreypobrien/tplink-ptr-bridge:latest \
+  --router http://192.0.2.1 --subnet 192.0.2.0/24 --serve \
+  --password-file /run/secrets/router-password --state-file /data/names.sqlite3
+```
+
+In Pi-hole v6, add `true,192.0.2.0/24,127.0.0.1#5055` to `dns.revServers`, or set `FTLCONF_dns_revServers` if you configure Pi-hole with Docker environment variables. Use the same subnet as the bridge. To verify forwarding, query Pi-hole on port 53 for an active client's IP. [Pi-hole reverse server configuration](https://docs.pi-hole.net/ftldns/configfile/#revservers)
+
+```bash
+dig @127.0.0.1 -x 192.0.2.10 +short
+```
+
+If Pi-hole uses its own container network namespace, query its published DNS address instead. To build from the checkout, run `docker build -t tplink-ptr-bridge .` and use `tplink-ptr-bridge` as the image name.
+
 ## Stable client names
 
 The bridge assigns each observed MAC one name and stores it in `state/names.sqlite3` by default. The first client assigned `pixel` keeps it. Later clients claiming the same name get `pixel-02`, `pixel-03`, and so on. A connected client without a usable hostname gets a `device` name with the same suffix rules. An assignment survives IP changes, devices going offline, and process restarts. The bridge publishes records for active clients with clear IP ownership.
