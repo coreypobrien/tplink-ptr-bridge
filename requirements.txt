@@ -1,0 +1,2 @@
+dnslib==0.9.26
+tplinkrouterc6u==5.45.0

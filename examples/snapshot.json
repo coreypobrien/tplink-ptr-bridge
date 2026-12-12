@@ -1,0 +1,21 @@
+{
+  "devices": [
+    {
+      "ipaddr": "192.0.2.10",
+      "macaddr": "02:00:00:00:00:01",
+      "hostname": "Workshop Printer"
+    },
+    {
+      "ipaddr": "192.0.2.11",
+      "macaddr": "02:00:00:00:00:02",
+      "hostname": "unknown"
+    }
+  ],
+  "leases": [
+    {
+      "ipaddr": "192.0.2.11",
+      "macaddr": "02:00:00:00:00:02",
+      "hostname": "Example Phone"
+    }
+  ]
+}
