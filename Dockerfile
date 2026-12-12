@@ -1,17 +1,12 @@
 # syntax=docker/dockerfile:1
 # SPDX-License-Identifier: GPL-3.0-or-later
-FROM python:3.12-slim-bookworm AS base
-
-FROM base AS wheels
-# ARMv7 may need to build PyCryptodome from source.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential \
-    && rm -rf /var/lib/apt/lists/*
+# The full image includes the compiler for dependencies without ARMv7 wheels.
+FROM python:3.12-bookworm AS wheels
 WORKDIR /build
 COPY requirements.txt ./
 RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
-FROM base
+FROM python:3.12-slim-bookworm
 LABEL org.opencontainers.image.licenses="GPL-3.0-or-later"
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
